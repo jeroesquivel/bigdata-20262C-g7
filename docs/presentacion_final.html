@@ -94,7 +94,7 @@
   <div class="cols3" style="margin-top:26px">
     <div><div class="big">43.200<small>eventos en 60 días, en 120 archivos JSONL</small></div></div>
     <div><div class="big">8 fuentes<small>7 CSV de CRM, soporte y facturación + el stream</small></div></div>
-    <div><div class="big">72 M<small>eventos por día proyectados con 10.000 organizaciones: por eso Spark</small></div></div>
+    <div><div class="big">72 M<small>eventos por día proyectados con 10.000 organizaciones: Spark</small></div></div>
   </div>
   <div class="foot"><span>Cloud Provider Analytics · Grupo 7</span><span>2</span></div>
 </section>
@@ -106,16 +106,16 @@
   <div class="cols" style="margin-top:20px">
     <div>
       <ul>
-        <li><b>Patrón híbrido.</b> Structured Streaming solo lleva los eventos a Bronze; Silver y Gold se recalculan en batch. Cada transformación se escribe una sola vez.</li>
+        <li><b>Patrón híbrido.</b> Structured Streaming solo lleva los eventos a Bronze. Silver y Gold se recalculan en batch. Cada transformación se escribe una sola vez.</li>
         <li><b>Data Lake en cuatro zonas</b> (Landing, Bronze, Silver, Gold) en Parquet, más quarantine, run log y checkpoint.</li>
         <li><b>Serving query-first.</b> Una tabla de Cassandra por consulta: cada consulta lee una sola partición y el cliente no calcula nada.</li>
-        <li><b>Calidad verificable.</b> 15 reglas; lo que no se puede interpretar va a quarantine con su motivo, lo raro se marca.</li>
+        <li><b>Calidad verificable.</b> 15 reglas. Lo que no se puede interpretar va a quarantine con su motivo y lo raro se marca.</li>
       </ul>
     </div>
     <div class="card">
       <h3>El hallazgo que definió el diseño</h3>
-      <p>Cada archivo del stream trae eventos de los 60 días del período. Con un watermark sobre la fecha del evento se perdería <b>entre el 46 % y el 92 %</b> de los eventos, según cuánto retraso se tolere (de 30 días a 1 hora).</p>
-      <p>Por eso el watermark va sobre la <b>hora de ingesta</b>: acota la memoria del dedupe sin descartar eventos históricos, y los atrasados entran al recalcular Silver.</p>
+      <p>Cada archivo del stream trae eventos de los 60 días del período. Con un watermark sobre el <i>event time</i> se perdería <b>entre el 46 % y el 92 %</b> de los eventos, según cuánto retraso se tolere (de 30 días a 1 hora).</p>
+      <p>Por eso el watermark va sobre la <b>hora de ingesta</b>. Acota la memoria del dedupe sin descartar eventos históricos, y los atrasados entran al recalcular Silver.</p>
       <p style="margin-top:12px"><span class="tag">Resultado: 0 eventos descartados</span></p>
     </div>
   </div>
@@ -133,7 +133,7 @@
     <div class="arrow">→</div>
     <div class="zone stream"><h4>Bronze</h4>
       <p><b>Batch:</b> esquema explícito, modo PERMISSIVE</p>
-      <p><b>Stream:</b> 12 micro-lotes, watermark 1 h sobre <code>ingest_ts</code>, dedupe, checkpoint</p>
+      <p><b>Stream:</b> 12 micro-batches, watermark 1 h sobre <code>ingest_ts</code>, dedupe, checkpoint</p>
       <p>Linaje: <code>source_file</code>, <code>ingest_ts</code>, <code>batch_id</code></p></div>
     <div class="arrow">→</div>
     <div class="zone"><h4>Silver</h4>
@@ -142,11 +142,11 @@
     <div class="arrow">→</div>
     <div class="zone"><h4>Gold</h4>
       <p>7 tablas: marts de FinOps, Soporte y Producto, ranking de P2 y anomalías</p>
-      <p>Grano único y conciliación con Silver</p></div>
+      <p>Granularidad única y conciliación con Silver</p></div>
     <div class="arrow">→</div>
     <div class="zone"><h4>Cassandra</h4>
       <p>Keyspace <code>cpa</code>, 7 tablas, una por consulta</p>
-      <p>AstraDB en Colab; Cassandra local en Docker como plan B</p></div>
+      <p>AstraDB en Colab y Cassandra local en Docker como plan B</p></div>
   </div>
   <div class="band">
     <div><b>Quarantine:</b> registro original + <code>dq_errors</code></div>
@@ -164,12 +164,12 @@
   <h2>Cada herramienta resuelve una parte del problema</h2>
   <table style="margin-top:16px">
     <tr><th style="width:22%">Tecnología</th><th style="width:42%">Para qué la usamos</th><th>Qué descartamos y por qué</th></tr>
-    <tr><td><b>PySpark 3.5.3</b></td><td>Batch y streaming con la misma API; escala de una máquina a un clúster</td><td>Pandas: no escala al volumen proyectado</td></tr>
+    <tr><td><b>PySpark 3.5.3</b></td><td>Batch y streaming con la misma API. Escala de una máquina a un clúster</td><td>Pandas: no escala al volumen proyectado</td></tr>
     <tr><td><b>Structured Streaming</b></td><td>Ingesta de archivos con checkpoint, watermark y dedupe</td><td>Kafka: no hay un productor real en el alcance</td></tr>
     <tr><td><b>Parquet + snappy</b></td><td>Columnar, comprimido, particionado por fecha</td><td>Delta o Iceberg: el overwrite por partición alcanza para la idempotencia</td></tr>
     <tr><td><b>Cassandra / AstraDB</b></td><td>Lecturas por clave de partición, en milisegundos y sin servidor que administrar</td><td>Un motor SQL: no hace falta joins al consultar si el modelo es query-first</td></tr>
-    <tr><td><b>spark-cassandra-connector</b><br><b>cassandra-driver</b></td><td>Carga desde Spark; esquema y consultas con sentencias preparadas</td><td></td></tr>
-    <tr><td><b>Colab · Docker · pytest</b></td><td>Entorno reproducible; plan B de serving local; 35 pruebas sin red</td><td>Airflow: con 8 etapas en orden alcanza un notebook</td></tr>
+    <tr><td><b>spark-cassandra-connector</b><br><b>cassandra-driver</b></td><td>Carga desde Spark, y esquema y consultas con sentencias preparadas</td><td></td></tr>
+    <tr><td><b>Colab · Docker · pytest</b></td><td>Entorno reproducible, plan B de serving local y 35 pruebas sin red</td><td>Airflow: con 8 etapas en orden alcanza un notebook</td></tr>
   </table>
   <div class="foot"><span>Cloud Provider Analytics · Grupo 7</span><span>5</span></div>
 </section>
@@ -190,9 +190,9 @@
     </table>
     <div>
       <ul>
-        <li><b>Bloqueantes → quarantine:</b> sin clave, ilegible, organización o recurso inexistente, moneda sin tasa. Los datos reales no tienen; un lote con errores inyectados muestra un caso por regla.</li>
+        <li><b>Bloqueantes → quarantine:</b> sin clave, ilegible, organización o recurso inexistente, moneda sin tasa. Los datos reales no tienen ninguno. Un lote con errores inyectados muestra un caso por regla.</li>
         <li><b>Flags → se conserva:</b> 211 costos negativos, 2.038 unidades completadas, 172 CSAT en tickets abiertos, 160 tasas de cambio sospechosas, 13 notas de crédito.</li>
-        <li><b>Seguridad:</b> el email no pasa de Bronze; secretos fuera del repo y verificados en cada corrida.</li>
+        <li><b>Seguridad:</b> el email no pasa de Bronze. Los secretos están fuera del repo y se verifican en cada corrida.</li>
       </ul>
     </div>
   </div>
@@ -204,7 +204,7 @@
   <div class="kicker">Resultados</div>
   <h2>7 tablas de Gold, todas conciliadas con Silver</h2>
   <table style="margin-top:16px">
-    <tr><th>Tabla de Gold</th><th>Grano</th><th>Dominio</th><th class="num">Filas</th><th>Responde</th></tr>
+    <tr><th>Tabla de Gold</th><th>Granularidad</th><th>Dominio</th><th class="num">Filas</th><th>Responde</th></tr>
     <tr><td><code>org_daily_usage_by_service</code></td><td>organización · día · servicio</td><td>FinOps</td><td class="num">11.050</td><td>P1 · costo 147.433,98 USD = Silver</td></tr>
     <tr><td><code>top_services_by_org_14d</code></td><td>organización · día de corte · rank</td><td>FinOps</td><td class="num">28.800</td><td>P2 · ranking precalculado</td></tr>
     <tr><td><code>revenue_by_org_month</code></td><td>organización · mes</td><td>FinOps</td><td class="num">240</td><td>P4 · 160.155,79 USD</td></tr>
@@ -220,7 +220,7 @@
 <!-- 8. Serving -->
 <section class="slide">
   <div class="kicker">Consultas</div>
-  <h2>Cada consulta lee una partición; el cliente no suma, no filtra, no ordena</h2>
+  <h2>Cada consulta lee una partición y el cliente no suma, no filtra ni ordena</h2>
   <table style="margin-top:12px">
     <tr><th style="width:8%">#</th><th style="width:34%">Tabla y clave primaria</th><th>Consulta</th></tr>
     <tr><td>P1</td><td><code>((org_id), usage_date, service)</code></td><td><code>WHERE org_id = ? AND usage_date &gt;= ? AND usage_date &lt;= ?</code></td></tr>
@@ -233,7 +233,7 @@
     <div class="card"><h3>P2 en la entrega 2</h3>
       <p>Leía 14 días × 6 servicios = <b>84 filas</b> y el cliente sumaba y ordenaba. Con más servicios o más días, el costo crece en cada consulta.</p></div>
     <div class="card now"><h3>P2 en la entrega final</h3>
-      <p>Spark calcula el ranking una vez por corrida; Cassandra devuelve <b>3 filas ya ordenadas</b> de una partición de 6. Mismo resultado, sin trabajo del cliente.</p></div>
+      <p>Spark calcula el ranking una vez por corrida y Cassandra devuelve <b>3 filas ya ordenadas</b> de una partición de 6. Mismo resultado, sin trabajo del cliente.</p></div>
   </div>
   <div class="foot"><span>Cloud Provider Analytics · Grupo 7</span><span>8</span></div>
 </section>
@@ -248,7 +248,7 @@
         <li>Para cada organización y servicio, cuánto se aleja el costo de un día de la <b>mediana</b>, medido en <b>MAD</b> (desvío absoluto mediano). No lo distorsionan los mismos picos que busca.</li>
         <li>Umbral <b>3,5</b>: marca 130 de 11.050 días (1,18 %). Se publican en Cassandra solo las marcadas, con la mediana y cuántas veces la supera.</li>
         <li>Ejemplo: <code>org_x7eedtjv</code>, compute, 9/7/2025: 311 USD frente a una mediana de 13,90 (<b>22,4 veces</b>).</li>
-        <li>Límite: sin incidentes etiquetados no se puede medir precisión ni recall; el umbral se elige con la curva de sensibilidad.</li>
+        <li>Límite: sin incidentes etiquetados no se puede medir precisión ni recall. El umbral se elige con la curva de sensibilidad.</li>
       </ul>
     </div>
     <div class="card">
@@ -258,7 +258,7 @@
         <div class="barrow"><span class="l">3,5</span><div class="b sel" style="width:117px"></div><span><b>130 (1,18 %)</b></span></div>
         <div class="barrow"><span class="l">5,0</span><div class="b" style="width:75px"></div><span>83 (0,75 %)</span></div>
       </div>
-      <p style="margin-top:14px">El salto de 2,5 a 3,5 elimina 200 alertas; de 3,5 a 5 solo 47. 3,5 es el valor estándar para el z-score robusto.</p>
+      <p style="margin-top:14px">Pasar de 2,5 a 3,5 elimina 200 alertas, y pasar de 3,5 a 5 solo 47. 3,5 es el valor estándar para el z-score robusto.</p>
     </div>
   </div>
   <div class="foot"><span>Cloud Provider Analytics · Grupo 7</span><span>9</span></div>
@@ -271,15 +271,15 @@
   <div class="cols3" style="margin-top:18px">
     <div class="card"><div class="big">33<small>tablas idénticas después de una segunda corrida completa (filas, archivos y sumas de control)</small></div></div>
     <div class="card"><div class="big">35<small>pruebas automáticas: reglas, marts, 9 de fallos de serving y 5 de recuperación</small></div></div>
-    <div class="card"><div class="big">2 min<small>corrida completa con la muestra; cada etapa queda en el run log</small></div></div>
+    <div class="card"><div class="big">2 min<small>corrida completa con la muestra, con cada etapa en el run log</small></div></div>
   </div>
   <div class="cols" style="margin-top:22px">
     <ul>
       <li><b>Stream cortado a mitad:</b> al reanudar con el mismo checkpoint, 0 duplicados y 0 perdidos.</li>
-      <li><b>Base caída:</b> 3 intentos con espera creciente; si falla, el error queda registrado y Gold no se toca.</li>
+      <li><b>Base caída:</b> 3 intentos con backoff exponencial. Si falla, el error queda registrado y Gold no se toca.</li>
     </ul>
     <ul>
-      <li><b>Retención:</b> script con dry-run por defecto; nunca borra Landing, el último snapshot ni el checkpoint.</li>
+      <li><b>Retención:</b> script con dry-run por defecto. Nunca borra Landing, el último snapshot ni el checkpoint.</li>
       <li><b>Plan B:</b> el mismo serving contra un Cassandra local en Docker si AstraDB no está disponible.</li>
     </ul>
   </div>
@@ -296,7 +296,7 @@
         <li>Corre en una sola máquina con una muestra de 12,6 MB: el rendimiento a escala se argumenta con planes físicos y una proyección, no se mide.</li>
         <li>Silver y Gold se recalculan completos en cada corrida.</li>
         <li>Las anomalías no modelan la estacionalidad semanal.</li>
-        <li>El hash del email no tiene sal secreta.</li>
+        <li>El hash del email no usa un salt secreto.</li>
       </ul></div>
     <div class="card"><h3>Qué haríamos después</h3>
       <ul>
@@ -308,6 +308,14 @@
   </div>
   <p class="note" style="margin-top:24px">Repositorio: <code>github.com/jeroesquivel/bigdata-20262C-g7</code> · Quickstart en el README · Evidencias en <code>evidence/final/</code></p>
   <div class="foot"><span>Cloud Provider Analytics · Grupo 7</span><span>11</span></div>
+</section>
+
+<!-- 12. Muchas gracias -->
+<section class="slide cover" style="display:flex;flex-direction:column;justify-content:center">
+  <div class="kicker" style="color:#f4a36b">Big Data · ITBA · 2C 2026 · Grupo 7</div>
+  <h1 style="font-size:72px">Muchas gracias</h1>
+  <div class="bar"></div>
+  <div class="meta">Agustín Ronda · Pedro Salinas · Jerónimo Esquivel<br>Repositorio: github.com/jeroesquivel/bigdata-20262C-g7</div>
 </section>
 
 </body>
