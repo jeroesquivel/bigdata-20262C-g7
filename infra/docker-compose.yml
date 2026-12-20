@@ -1,0 +1,20 @@
+# Cassandra local para probar el serving sin AstraDB (plan B de la demo, consigna 8.4; D32).
+# Uso:  docker compose -f infra/docker-compose.yml up -d     (tarda ~1 minuto en aceptar conexiones)
+#       export CPA_CASSANDRA_HOST=127.0.0.1                  (y no definir ASTRA_DB_TOKEN)
+#       docker compose -f infra/docker-compose.yml down -v   (borra el contenedor y sus datos)
+# No corre en Colab (no hay Docker): ahí el serving va a AstraDB.
+services:
+  cassandra:
+    image: cassandra:4.1
+    container_name: cpa-cassandra
+    ports:
+      - "9042:9042"
+    environment:
+      MAX_HEAP_SIZE: 1G
+      HEAP_NEWSIZE: 256M
+      CASSANDRA_CLUSTER_NAME: cpa-local
+    healthcheck:
+      test: ["CMD", "cqlsh", "-e", "DESCRIBE KEYSPACES"]
+      interval: 15s
+      timeout: 10s
+      retries: 10

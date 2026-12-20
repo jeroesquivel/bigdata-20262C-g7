@@ -65,3 +65,14 @@ def astra_secrets():
     if not Path(bundle).exists():
         raise FileNotFoundError(f"No existe el secure connect bundle: {bundle}")
     return token, bundle
+
+
+def serving_target():
+    """Dónde se publica Gold: "astra" si están el token y el bundle de AstraDB; si no, "cassandra" si se definió
+    CPA_CASSANDRA_HOST (Cassandra local en Docker, plan B de la demo, D32); si no, None y se saltea el serving."""
+    bundle = os.environ.get("ASTRA_DB_BUNDLE_PATH")
+    if os.environ.get("ASTRA_DB_TOKEN") and bundle and Path(bundle).exists():
+        return "astra"
+    if os.environ.get("CPA_CASSANDRA_HOST"):
+        return "cassandra"
+    return None

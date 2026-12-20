@@ -18,7 +18,7 @@ lake:
 
 # Carpeta de evidencia de la entrega, relativa a la raíz del repo. Se puede pisar con CPA_EVIDENCE_DIR
 # (por ejemplo, para que las corridas de prueba no llenen el repo).
-evidence_dir: evidence/entrega2
+evidence_dir: evidence/final
 
 spark:
   master: local[*]
@@ -35,11 +35,22 @@ analytics:
   as_of_date: 2025-08-31            # fecha de referencia para "últimos N días"
   cost_negative_tolerance: -0.01    # regla R5
   future_event_tolerance: 5 minutes # regla R3: timestamp <= ingest_ts + tolerancia (D21)
-  anomaly_mad_threshold: 3.5        # D11
+  anomaly_mad_threshold: 3.5        # D11, D26
+
+# Retención por zona (sección 6.3 del diseño). La aplica scripts/apply_retention.py (dry-run por defecto).
+retention:
+  bronze_snapshot_days: 90          # customers_orgs, users, resources (siempre queda el último snapshot)
+  bronze_incremental_days: 395      # 13 meses: eventos, facturación, tickets, NPS, marketing
+  quarantine_days: 30
 
 serving:
-  keyspace: cpa
+  keyspace: cpa                      # los archivos de cql/ usan cpa; si se cambia, cambiarlos también
   connector_package: com.datastax.spark:spark-cassandra-connector_2.12:3.5.1   # D9
-  # Variables de entorno requeridas (no versionar sus valores):
-  #   ASTRA_DB_TOKEN          token de aplicación de AstraDB ("AstraCS:...")
-  #   ASTRA_DB_BUNDLE_PATH    ruta al secure-connect-<db>.zip
+  connect_retries: 3                # intentos de conexión; espera 2 s, 4 s... entre intentos (C12)
+  retry_backoff_s: 2
+  top_n: 3                          # P2: cuántos servicios devuelve
+  p3_severity: critical             # P3: severidad que se consulta
+  # Destino (no versionar los valores de los secretos):
+  #   AstraDB:          ASTRA_DB_TOKEN ("AstraCS:...") y ASTRA_DB_BUNDLE_PATH (secure-connect-<db>.zip)
+  #   Cassandra local:  CPA_CASSANDRA_HOST (y opcional CPA_CASSANDRA_PORT, 9042), con infra/docker-compose.yml (D32)
+  # Si están los dos, se usa AstraDB. Sin ninguno, el pipeline corre igual y la etapa de serving se saltea.

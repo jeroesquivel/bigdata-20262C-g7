@@ -80,3 +80,67 @@ def reset_lake(cfg, include_meta=False):
             shutil.rmtree(path)
             removed.append(str(path))
     return removed
+
+
+# Fuentes de Bronze que son snapshots completos (D6): de ellas alcanza con el último y se guardan 90 días.
+SNAPSHOT_SOURCES = ("customers_orgs", "users", "resources")
+
+
+def _partitions(table_dir):
+    """Particiones ingest_date=D de una tabla: lista de (fecha, ruta)."""
+    from datetime import date
+    out = []
+    if Path(table_dir).is_dir():
+        for p in Path(table_dir).iterdir():
+            if p.is_dir() and p.name.startswith("ingest_date="):
+                try:
+                    out.append((date.fromisoformat(p.name.split("=", 1)[1]), p))
+                except ValueError:
+                    continue
+    return sorted(out)
+
+
+def retention_plan(cfg, today=None):
+    """Particiones que la política de retención (sección 6.3, config `retention`) manda borrar.
+
+    - Bronze de snapshots (customers_orgs, users, resources): más de bronze_snapshot_days. Nunca se borra el último
+      snapshot de cada fuente, aunque sea viejo: Silver lo necesita.
+    - Bronze incremental y de eventos: más de bronze_incremental_days (13 meses).
+    - Quarantine particionada por ingest_date: más de quarantine_days.
+    Landing, Silver, Gold y los checkpoints no se tocan: Silver y Gold se recalculan desde Bronze, así que heredan
+    su retención, y el checkpoint tiene que seguir recordando los archivos ya leídos aunque se borre su Bronze.
+    """
+    from datetime import date, timedelta
+    today = today or date.today()
+    ret = cfg.raw.get("retention", {})
+    rules = []
+    for table in sorted(Path(cfg.paths["bronze"]).iterdir()) if Path(cfg.paths["bronze"]).is_dir() else []:
+        days = ret.get("bronze_snapshot_days", 90) if table.name in SNAPSHOT_SOURCES else ret.get("bronze_incremental_days", 395)
+        parts = _partitions(table)
+        keep_last = table.name in SNAPSHOT_SOURCES
+        for i, (d, path) in enumerate(parts):
+            if d < today - timedelta(days=days) and not (keep_last and i == len(parts) - 1):
+                rules.append({"zona": "bronze", "tabla": table.name, "particion": path.name, "dias": (today - d).days,
+                              "limite_dias": days, "ruta": str(path)})
+    qdays = ret.get("quarantine_days", 30)
+    for table in sorted(Path(cfg.paths["quarantine"]).iterdir()) if Path(cfg.paths["quarantine"]).is_dir() else []:
+        for d, path in _partitions(table):
+            if d < today - timedelta(days=qdays):
+                rules.append({"zona": "quarantine", "tabla": table.name, "particion": path.name,
+                              "dias": (today - d).days, "limite_dias": qdays, "ruta": str(path)})
+    return rules
+
+
+def apply_retention(cfg, today=None, dry_run=True):
+    """Aplica retention_plan. Con dry_run=True (por defecto) solo lista lo que borraría."""
+    import shutil
+    plan = retention_plan(cfg, today)
+    landing = Path(cfg.paths["landing"]).resolve()
+    for item in plan:
+        path = Path(item["ruta"]).resolve()
+        if path == landing or landing in path.parents:
+            raise PermissionError(f"La retención no puede borrar dentro de Landing: {path}")
+        if not dry_run:
+            shutil.rmtree(path)
+        item["accion"] = "listado (dry-run)" if dry_run else "borrado"
+    return plan

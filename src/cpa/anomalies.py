@@ -41,9 +41,12 @@ def score(mart, threshold):
                                F.round(F.lit(K) * (F.col("daily_cost_usd") - F.col("ref_median")) / F.col("ref_mad"), 4)))
             .withColumn("is_cost_anomaly", F.coalesce(F.abs("anomaly_score") > F.lit(threshold), F.lit(False)))
             .withColumn("threshold", F.lit(float(threshold)))
+            # Contexto para quien mira la alerta: cuántas veces la mediana de su serie es el costo del día.
+            .withColumn("times_median", F.when(F.col("ref_median") > 0,
+                                               F.round(F.col("daily_cost_usd") / F.col("ref_median"), 2)))
             .select("org_id", "usage_date", "service", "daily_cost_usd", "days",
                     F.round("ref_median", 6).alias("median_cost"), F.round("ref_mad", 6).alias("mad_cost"),
-                    "mad_scope", "anomaly_score", "is_cost_anomaly", "threshold"))
+                    "mad_scope", "anomaly_score", "times_median", "is_cost_anomaly", "threshold"))
 
 
 def sensitivity(scored, thresholds=(2.5, 3.5, 5.0)):

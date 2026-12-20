@@ -44,3 +44,23 @@ def make_events(spark):
         cols = [c.split()[0] for c in EVENT_DDL.split(", ")]
         return spark.createDataFrame([tuple(r[c] for c in cols) for r in rows], EVENT_DDL)
     return _make
+
+
+FIXTURE_LANDING = REPO_ROOT / "tests" / "fixtures" / "landing"
+
+
+@pytest.fixture
+def tmp_cfg(tmp_path):
+    """tmp_cfg(landing=None, **overrides) -> Config con todas las zonas generadas en tmp_path.
+    Landing es el lote de prueba (solo lectura) salvo que se pase otra carpeta. `overrides` pisa secciones del YAML,
+    por ejemplo streaming={"max_files_per_trigger": 1}."""
+    def _make(landing=None, **overrides):
+        cfg = load_config(REPO_ROOT / "tests" / "fixtures" / "config_fixture.yaml")
+        for zone in ("bronze", "silver", "gold", "quarantine", "checkpoints", "meta"):
+            cfg.paths[zone] = str(tmp_path / "lake" / zone)
+        cfg.paths["landing"] = str(landing or FIXTURE_LANDING)
+        cfg.evidence_dir = tmp_path / "evidence"
+        for section, values in overrides.items():
+            cfg.raw[section] = {**cfg.raw.get(section, {}), **values}
+        return cfg
+    return _make

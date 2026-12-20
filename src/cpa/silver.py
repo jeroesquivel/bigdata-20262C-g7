@@ -26,17 +26,34 @@ def latest_snapshot(spark, cfg, source, key):
               .withColumn("_rn", F.row_number().over(w)).where("_rn = 1").drop("_rn"))
 
 
+def conform_dim_org(df):
+    """Normaliza texto categórico y aplica R10 (NPS fuera de -100 a 100 pasa a nulo) y R15 (`is_enterprise`
+    desde `plan_tier`). Separada de la lectura para poder probarla con un DataFrame chico."""
+    from cpa import quality_batch as qb
+    df = (df.withColumn("hq_region", qb.norm_lower("hq_region"))
+            .withColumn("plan_tier", qb.norm_lower("plan_tier")))
+    df = qb.r10_range(df, "nps_score", -100.0, 100.0, "nps_out_of_range")
+    return qb.r15_enterprise(df)
+
+
 def build_dim_org(spark, cfg):
-    return (latest_snapshot(spark, cfg, "customers_orgs", ["org_id"])
+    return (conform_dim_org(latest_snapshot(spark, cfg, "customers_orgs", ["org_id"]))
             .select("org_id", "org_name", "industry", "hq_region", "plan_tier", "is_enterprise", "signup_date",
                     "sales_rep", "lifecycle_stage", "marketing_source", "nps_score",
+                    "nps_out_of_range", "enterprise_flag_mismatch",
                     F.col("ingest_date").alias("snapshot_date")))
 
 
 def build_dim_resource(spark, cfg):
+    """`tags_json` es un arreglo JSON serializado: se parsea a `tags` y se marca `has_pii_tag` cuando trae
+    `pii:true` (B13). Con esa marca gobierno sabe qué recursos procesan datos personales."""
+    tags = F.coalesce(F.from_json("tags_json", "array<string>"), F.array().cast("array<string>"))
     return (latest_snapshot(spark, cfg, "resources", ["resource_id"])
-            .select("resource_id", "org_id", "service", "region", "created_at", "state", "tags_json",
-                    F.col("ingest_date").alias("snapshot_date")))
+            .withColumn("tags", tags)
+            .withColumn("has_pii_tag", F.array_contains("tags", "pii:true"))
+            .select("resource_id", "org_id", F.lower(F.trim("service")).alias("service"),
+                    F.lower(F.trim("region")).alias("region"), "created_at", "state", "tags_json", "tags",
+                    "has_pii_tag", F.col("ingest_date").alias("snapshot_date")))
 
 
 def enrich(events, dim_org, dim_resource):
@@ -48,6 +65,12 @@ def enrich(events, dim_org, dim_resource):
                               F.col("state").alias("resource_state"), F.lit(True).alias("_resource_found"))
     return (events.join(F.broadcast(org), "org_id", "left")
                   .join(F.broadcast(res), "resource_id", "left"))
+
+
+def normalize_events(events):
+    """Servicio y región en minúsculas y sin espacios en los bordes, igual que en las dimensiones."""
+    return (events.withColumn("service", F.lower(F.trim("service")))
+                  .withColumn("region", F.lower(F.trim("region"))))
 
 
 def split_and_dedupe(checked):
@@ -76,12 +99,15 @@ def run_silver(spark, cfg, run_log):
             lake.write_parquet(cfg, df, lake.zone_path(cfg, "silver", name), num_files=1)
         dim_org = spark.read.parquet(lake.zone_path(cfg, "silver", "dim_org"))
         dim_resource = spark.read.parquet(lake.zone_path(cfg, "silver", "dim_resource"))
-        st.update({"dim_org": dim_org.count(), "dim_resource": dim_resource.count()})
+        from cpa.quality_batch import flag_counts
+        st.update({"dim_org": dim_org.count(), "dim_resource": dim_resource.count(),
+                   "flags_dim_org": flag_counts(dim_org, ["nps_out_of_range", "enterprise_flag_mismatch"]),
+                   "flags_dim_resource": flag_counts(dim_resource, ["has_pii_tag"])})
         st["rows_written"] = st["dim_org"] + st["dim_resource"]
 
     with run_log.stage("silver.usage_events") as st:
         bronze = spark.read.parquet(lake.zone_path(cfg, "bronze", "usage_events"))
-        checked = quality.apply_rules(enrich(bronze, dim_org, dim_resource), cfg)
+        checked = quality.apply_rules(enrich(normalize_events(bronze), dim_org, dim_resource), cfg)
         checked = checked.withColumn("event_date", F.to_date("timestamp")).cache()
         silver, rejected, duplicates = split_and_dedupe(checked)
 

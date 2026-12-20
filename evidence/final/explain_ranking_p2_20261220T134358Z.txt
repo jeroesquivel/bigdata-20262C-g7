@@ -1,0 +1,181 @@
+== Physical Plan ==
+AdaptiveSparkPlan (30)
++- Project (29)
+   +- Project (28)
+      +- Window (27)
+         +- Sort (26)
+            +- Project (25)
+               +- BroadcastHashJoin LeftOuter BuildRight (24)
+                  :- BroadcastNestedLoopJoin Cross BuildRight (15)
+                  :  :- BroadcastNestedLoopJoin Cross BuildRight (9)
+                  :  :  :- HashAggregate (4)
+                  :  :  :  +- Exchange (3)
+                  :  :  :     +- HashAggregate (2)
+                  :  :  :        +- Scan parquet  (1)
+                  :  :  +- BroadcastExchange (8)
+                  :  :     +- Generate (7)
+                  :  :        +- Project (6)
+                  :  :           +- Range (5)
+                  :  +- BroadcastExchange (14)
+                  :     +- HashAggregate (13)
+                  :        +- Exchange (12)
+                  :           +- HashAggregate (11)
+                  :              +- Scan parquet  (10)
+                  +- BroadcastExchange (23)
+                     +- HashAggregate (22)
+                        +- Exchange (21)
+                           +- HashAggregate (20)
+                              +- Filter (19)
+                                 +- Generate (18)
+                                    +- Filter (17)
+                                       +- Scan parquet  (16)
+
+
+(1) Scan parquet 
+Output [1]: [org_id#87034]
+Batched: true
+Location: InMemoryFileIndex [file:<repo>/datalake/gold/org_daily_usage_by_service]
+ReadSchema: struct<org_id:string>
+
+(2) HashAggregate
+Input [1]: [org_id#87034]
+Keys [1]: [org_id#87034]
+Functions: []
+Aggregate Attributes: []
+Results [1]: [org_id#87034]
+
+(3) Exchange
+Input [1]: [org_id#87034]
+Arguments: hashpartitioning(org_id#87034, 8), ENSURE_REQUIREMENTS, [plan_id=19909]
+
+(4) HashAggregate
+Input [1]: [org_id#87034]
+Keys [1]: [org_id#87034]
+Functions: []
+Aggregate Attributes: []
+Results [1]: [org_id#87034]
+
+(5) Range
+Output [1]: [id#87401L]
+Arguments: Range (0, 1, step=1, splits=Some(16))
+
+(6) Project
+Output: []
+Input [1]: [id#87401L]
+
+(7) Generate
+Input: []
+Arguments: explode(org.apache.spark.sql.catalyst.expressions.UnsafeArrayData@7ce939c6), false, [as_of_date#87404]
+
+(8) BroadcastExchange
+Input [1]: [as_of_date#87404]
+Arguments: IdentityBroadcastMode, [plan_id=19912]
+
+(9) BroadcastNestedLoopJoin
+Join type: Cross
+Join condition: None
+
+(10) Scan parquet 
+Output [1]: [service#87412]
+Batched: true
+Location: InMemoryFileIndex [file:<repo>/datalake/gold/org_daily_usage_by_service]
+ReadSchema: struct<service:string>
+
+(11) HashAggregate
+Input [1]: [service#87412]
+Keys [1]: [service#87412]
+Functions: []
+Aggregate Attributes: []
+Results [1]: [service#87412]
+
+(12) Exchange
+Input [1]: [service#87412]
+Arguments: hashpartitioning(service#87412, 8), ENSURE_REQUIREMENTS, [plan_id=19914]
+
+(13) HashAggregate
+Input [1]: [service#87412]
+Keys [1]: [service#87412]
+Functions: []
+Aggregate Attributes: []
+Results [1]: [service#87412]
+
+(14) BroadcastExchange
+Input [1]: [service#87412]
+Arguments: IdentityBroadcastMode, [plan_id=19917]
+
+(15) BroadcastNestedLoopJoin
+Join type: Cross
+Join condition: None
+
+(16) Scan parquet 
+Output [4]: [org_id#87426, usage_date#87427, service#87428, daily_cost_usd#87429]
+Batched: true
+Location: InMemoryFileIndex [file:<repo>/datalake/gold/org_daily_usage_by_service]
+PushedFilters: [IsNotNull(org_id), IsNotNull(service)]
+ReadSchema: struct<org_id:string,usage_date:date,service:string,daily_cost_usd:double>
+
+(17) Filter
+Input [4]: [org_id#87426, usage_date#87427, service#87428, daily_cost_usd#87429]
+Condition : (isnotnull(org_id#87426) AND isnotnull(service#87428))
+
+(18) Generate
+Input [4]: [org_id#87426, usage_date#87427, service#87428, daily_cost_usd#87429]
+Arguments: explode(sequence(usage_date#87427, date_add(usage_date#87427, 13), None, Some(UTC))), [org_id#87426, service#87428, daily_cost_usd#87429], false, [as_of_date#87381]
+
+(19) Filter
+Input [4]: [org_id#87426, service#87428, daily_cost_usd#87429, as_of_date#87381]
+Condition : (as_of_date#87381 <= 2025-08-31)
+
+(20) HashAggregate
+Input [4]: [org_id#87426, service#87428, daily_cost_usd#87429, as_of_date#87381]
+Keys [3]: [org_id#87426, as_of_date#87381, service#87428]
+Functions [2]: [partial_sum(daily_cost_usd#87429), partial_count(1)]
+Aggregate Attributes [2]: [sum#87510, count#87511L]
+Results [5]: [org_id#87426, as_of_date#87381, service#87428, sum#87512, count#87513L]
+
+(21) Exchange
+Input [5]: [org_id#87426, as_of_date#87381, service#87428, sum#87512, count#87513L]
+Arguments: hashpartitioning(org_id#87426, as_of_date#87381, service#87428, 8), ENSURE_REQUIREMENTS, [plan_id=19919]
+
+(22) HashAggregate
+Input [5]: [org_id#87426, as_of_date#87381, service#87428, sum#87512, count#87513L]
+Keys [3]: [org_id#87426, as_of_date#87381, service#87428]
+Functions [2]: [sum(daily_cost_usd#87429), count(1)]
+Aggregate Attributes [2]: [sum(daily_cost_usd#87429)#87392, count(1)#87394L]
+Results [5]: [org_id#87426, as_of_date#87381, service#87428, round(sum(daily_cost_usd#87429)#87392, 6) AS cost_usd_14d#87393, count(1)#87394L AS days_with_usage#87395L]
+
+(23) BroadcastExchange
+Input [5]: [org_id#87426, as_of_date#87381, service#87428, cost_usd_14d#87393, days_with_usage#87395L]
+Arguments: HashedRelationBroadcastMode(List(input[0, string, true], input[1, date, false], input[2, string, true]),false), [plan_id=19922]
+
+(24) BroadcastHashJoin
+Left keys [3]: [org_id#87034, as_of_date#87404, service#87412]
+Right keys [3]: [org_id#87426, as_of_date#87381, service#87428]
+Join type: LeftOuter
+Join condition: None
+
+(25) Project
+Output [5]: [org_id#87034, as_of_date#87404, service#87412, coalesce(nanvl(cost_usd_14d#87393, null), 0.0) AS cost_usd_14d#87449, coalesce(days_with_usage#87395L, 0) AS days_with_usage#87460L]
+Input [8]: [org_id#87034, as_of_date#87404, service#87412, org_id#87426, as_of_date#87381, service#87428, cost_usd_14d#87393, days_with_usage#87395L]
+
+(26) Sort
+Input [5]: [org_id#87034, as_of_date#87404, service#87412, cost_usd_14d#87449, days_with_usage#87460L]
+Arguments: [org_id#87034 ASC NULLS FIRST, as_of_date#87404 ASC NULLS FIRST, cost_usd_14d#87449 DESC NULLS LAST, service#87412 ASC NULLS FIRST], false, 0
+
+(27) Window
+Input [5]: [org_id#87034, as_of_date#87404, service#87412, cost_usd_14d#87449, days_with_usage#87460L]
+Arguments: [row_number() windowspecdefinition(org_id#87034, as_of_date#87404, cost_usd_14d#87449 DESC NULLS LAST, service#87412 ASC NULLS FIRST, specifiedwindowframe(RowFrame, unboundedpreceding$(), currentrow$())) AS rank#87467], [org_id#87034, as_of_date#87404], [cost_usd_14d#87449 DESC NULLS LAST, service#87412 ASC NULLS FIRST]
+
+(28) Project
+Output [8]: [org_id#87034, as_of_date#87404, service#87412, cost_usd_14d#87449, days_with_usage#87460L, rank#87467, date_sub(as_of_date#87404, 13) AS window_start#87474, as_of_date#87404 AS window_end#87482]
+Input [6]: [org_id#87034, as_of_date#87404, service#87412, cost_usd_14d#87449, days_with_usage#87460L, rank#87467]
+
+(29) Project
+Output [9]: [org_id#87034, as_of_date#87404, rank#87467, service#87412, cost_usd_14d#87449, days_with_usage#87460L, window_start#87474, window_end#87482, (window_start#87474 >= 2025-07-03) AS window_complete#87491]
+Input [8]: [org_id#87034, as_of_date#87404, service#87412, cost_usd_14d#87449, days_with_usage#87460L, rank#87467, window_start#87474, window_end#87482]
+
+(30) AdaptiveSparkPlan
+Output [9]: [org_id#87034, as_of_date#87404, rank#87467, service#87412, cost_usd_14d#87449, days_with_usage#87460L, window_start#87474, window_end#87482, window_complete#87491]
+Arguments: isFinalPlan=false
+
+

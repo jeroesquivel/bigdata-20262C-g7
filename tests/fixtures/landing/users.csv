@@ -1,0 +1,4 @@
+user_id,org_id,email,role,active,created_at,last_login
+u_fx1,org_fx1, Ana@Example.com ,Admin,True,2025-02-01,2025-08-01
+u_fx2,org_fx2,beto@example.com,developer,True,2025-05-01,2025-04-01
+u_fx3,org_missing,x@example.com,analyst,False,2025-05-01,

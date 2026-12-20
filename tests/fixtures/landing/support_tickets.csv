@@ -1,0 +1,7 @@
+ticket_id,org_id,category,severity,created_at,resolved_at,csat,sla_breached
+tk_fx_ok,org_fx1,billing,Critical,2025-08-01,2025-08-02,4.0,False
+tk_fx_breach,org_fx1,availability,critical,2025-08-01,2025-08-03,2.0,True
+tk_fx_open_csat,org_fx2,performance,high,2025-08-01,,5.0,False
+tk_fx_csat7,org_fx2,usability,low,2025-08-02,2025-08-02,7.0,False
+tk_fx_before,org_fx2,security,medium,2025-01-05,2025-01-06,3.0,False
+tk_fx_orphan,org_missing,billing,low,2025-08-01,2025-08-01,5.0,False

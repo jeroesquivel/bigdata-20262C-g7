@@ -1,0 +1,314 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>Cloud Provider Analytics · Presentación ejecutiva · Grupo 7</title>
+<!-- Fuente editable de docs/presentacion_final.pdf. Para regenerar el PDF (Windows):
+     msedge --headless --disable-gpu --no-pdf-header-footer --print-to-pdf=docs/presentacion_final.pdf docs/presentacion_final.html -->
+<style>
+  @page { size: 1280px 720px; margin: 0; }
+  :root { --ink:#1b2430; --muted:#5b6675; --navy:#14324f; --accent:#e8590c; --soft:#f3f5f8; --line:#d9dee5; --ok:#2b8a3e; }
+  * { box-sizing: border-box; }
+  html, body { margin:0; padding:0; font-family: "Segoe UI", system-ui, -apple-system, Roboto, Arial, sans-serif; color:var(--ink); }
+  .slide { width:1280px; height:720px; padding:56px 72px 48px; position:relative; overflow:hidden; page-break-after:always; break-after:page; background:#fff; }
+  .slide:last-child { page-break-after:auto; break-after:auto; }
+  h1 { font-size:40px; margin:0 0 8px; color:var(--navy); letter-spacing:-0.5px; }
+  h2 { font-size:30px; margin:0 0 6px; color:var(--navy); }
+  .kicker { font-size:14px; font-weight:600; letter-spacing:1.5px; text-transform:uppercase; color:var(--accent); margin-bottom:6px; }
+  .lead { font-size:21px; color:var(--muted); margin:0 0 26px; max-width:1060px; line-height:1.4; }
+  p, li { font-size:21px; line-height:1.45; }
+  ul { margin:0; padding-left:22px; }
+  li { margin-bottom:12px; }
+  .foot { position:absolute; bottom:20px; left:72px; right:72px; font-size:12px; color:#98a2b0; display:flex; justify-content:space-between; border-top:1px solid var(--line); padding-top:8px; }
+  .cols { display:grid; grid-template-columns:1fr 1fr; gap:36px; }
+  .cols3 { display:grid; grid-template-columns:repeat(3,1fr); gap:24px; }
+  .card { background:var(--soft); border-radius:10px; padding:18px 20px; }
+  .card h3 { margin:0 0 10px; font-size:22px; color:var(--navy); }
+  .card p, .card li { font-size:19px; margin:0 0 8px; }
+  .big { font-size:52px; font-weight:700; color:var(--navy); line-height:1; }
+  .big small { font-size:18px; font-weight:400; color:var(--muted); display:block; margin-top:6px; }
+  table { border-collapse:collapse; width:100%; font-size:18px; }
+  th { text-align:left; background:var(--navy); color:#fff; font-weight:600; padding:10px 12px; }
+  td { padding:10px 12px; border-bottom:1px solid var(--line); vertical-align:top; }
+  tr:nth-child(even) td { background:#fafbfc; }
+  td.num, th.num { text-align:right; font-variant-numeric:tabular-nums; }
+  code { font-family: Consolas, "Cascadia Mono", monospace; font-size:0.92em; background:#eef1f5; padding:1px 5px; border-radius:4px; }
+  .tag { display:inline-block; font-size:13px; font-weight:600; padding:2px 8px; border-radius:20px; background:#e7f5ec; color:var(--ok); }
+  .tag.or { background:#fff0e6; color:var(--accent); }
+  /* Portada */
+  .cover { background:var(--navy); color:#fff; padding:90px 90px; }
+  .cover h1 { color:#fff; font-size:56px; margin-bottom:14px; }
+  .cover .sub { font-size:24px; color:#c9d6e3; max-width:900px; line-height:1.35; }
+  .cover .bar { width:90px; height:6px; background:var(--accent); margin:34px 0; border-radius:3px; }
+  .cover .meta { font-size:18px; color:#c9d6e3; line-height:1.7; }
+  /* Diagrama */
+  .flow { display:flex; align-items:stretch; gap:0; margin-top:8px; }
+  .zone { flex:1; border:2px solid var(--line); border-radius:10px; padding:12px 12px; background:#fff; min-height:320px; }
+  .zone h4 { margin:0 0 8px; font-size:19px; color:#fff; background:var(--navy); margin:-12px -12px 10px; padding:8px 12px; border-radius:8px 8px 0 0; }
+  .zone p { font-size:16px; margin:0 0 6px; line-height:1.35; }
+  .zone.stream { border-color:var(--accent); }
+  .zone.stream h4 { background:var(--accent); }
+  .arrow { width:28px; display:flex; align-items:center; justify-content:center; color:var(--muted); font-size:26px; }
+  .band { margin-top:16px; display:grid; grid-template-columns:repeat(4,1fr); gap:12px; }
+  .band div { font-size:16px; background:var(--soft); border-radius:8px; padding:8px 12px; }
+  .note { font-size:17px; color:var(--muted); margin-top:14px; }
+  .compare { display:grid; grid-template-columns:1fr 1fr; gap:24px; margin-top:14px; }
+  .compare .card { border-left:5px solid var(--line); }
+  .compare .card.now { border-left-color:var(--ok); }
+  .bars { margin-top:10px; }
+  .barrow { display:flex; align-items:center; gap:10px; margin:10px 0; font-size:18px; white-space:nowrap; }
+  .barrow span.l { width:50px; color:var(--muted); }
+  .barrow div.b { height:28px; background:var(--navy); border-radius:4px; }
+  .barrow div.b.sel { background:var(--accent); }
+</style>
+</head>
+<body>
+
+<!-- 1. Portada -->
+<section class="slide cover">
+  <div class="kicker" style="color:#f4a36b">Big Data · ITBA · 2C 2026 · Grupo 7</div>
+  <h1>Cloud Provider Analytics</h1>
+  <div class="sub">Un pipeline de datos que convierte la telemetría de uso, el CRM y la facturación de un proveedor de nube en respuestas listas para FinOps, Soporte y Producto.</div>
+  <div class="bar"></div>
+  <div class="meta">Presentación ejecutiva · Entrega final (v3.0) · 21/12/2026<br>Agustín Ronda · Pedro Salinas · Jerónimo Esquivel</div>
+</section>
+
+<!-- 2. Contexto de negocio -->
+<section class="slide">
+  <div class="kicker">Contexto de negocio</div>
+  <h2>Tres áreas necesitan los mismos datos, limpios y rápidos de consultar</h2>
+  <p class="lead">Llegan eventos de uso de forma continua, más maestros de CRM y facturación con nulos, tipos ambiguos, outliers y un cambio de esquema a mitad del período.</p>
+  <div class="cols3">
+    <div class="card"><h3>FinOps</h3>
+      <p><b>P1.</b> Costo y consumo por organización, servicio y día.</p>
+      <p><b>P2.</b> Top servicios por costo en los últimos 14 días.</p>
+      <p><b>P4.</b> Revenue mensual en USD con créditos e impuestos.</p>
+      <p>Y qué costos son anómalos.</p></div>
+    <div class="card"><h3>Soporte</h3>
+      <p><b>P3.</b> Tickets críticos y tasa de SLA breach por día, últimos 30 días.</p>
+      <p>Y el CSAT de los tickets cerrados.</p></div>
+    <div class="card"><h3>Producto / GenAI</h3>
+      <p><b>P5.</b> Tokens GenAI y costo estimado por día.</p>
+      <p>Y las emisiones de carbono (<code>carbon_kg</code>).</p></div>
+  </div>
+  <div class="cols3" style="margin-top:26px">
+    <div><div class="big">43.200<small>eventos en 60 días, en 120 archivos JSONL</small></div></div>
+    <div><div class="big">8 fuentes<small>7 CSV de CRM, soporte y facturación + el stream</small></div></div>
+    <div><div class="big">72 M<small>eventos por día proyectados con 10.000 organizaciones: por eso Spark</small></div></div>
+  </div>
+  <div class="foot"><span>Cloud Provider Analytics · Grupo 7</span><span>2</span></div>
+</section>
+
+<!-- 3. Propuesta de ingeniería -->
+<section class="slide">
+  <div class="kicker">Propuesta de ingeniería</div>
+  <h2>Streaming para ingestar, batch para conformar, Cassandra para responder</h2>
+  <div class="cols" style="margin-top:20px">
+    <div>
+      <ul>
+        <li><b>Patrón híbrido.</b> Structured Streaming solo lleva los eventos a Bronze; Silver y Gold se recalculan en batch. Cada transformación se escribe una sola vez.</li>
+        <li><b>Data Lake en cuatro zonas</b> (Landing, Bronze, Silver, Gold) en Parquet, más quarantine, run log y checkpoint.</li>
+        <li><b>Serving query-first.</b> Una tabla de Cassandra por consulta: cada consulta lee una sola partición y el cliente no calcula nada.</li>
+        <li><b>Calidad verificable.</b> 15 reglas; lo que no se puede interpretar va a quarantine con su motivo, lo raro se marca.</li>
+      </ul>
+    </div>
+    <div class="card">
+      <h3>El hallazgo que definió el diseño</h3>
+      <p>Cada archivo del stream trae eventos de los 60 días del período. Con un watermark sobre la fecha del evento se perdería <b>entre el 46 % y el 92 %</b> de los eventos, según cuánto retraso se tolere (de 30 días a 1 hora).</p>
+      <p>Por eso el watermark va sobre la <b>hora de ingesta</b>: acota la memoria del dedupe sin descartar eventos históricos, y los atrasados entran al recalcular Silver.</p>
+      <p style="margin-top:12px"><span class="tag">Resultado: 0 eventos descartados</span></p>
+    </div>
+  </div>
+  <div class="foot"><span>Cloud Provider Analytics · Grupo 7</span><span>3</span></div>
+</section>
+
+<!-- 4. Arquitectura -->
+<section class="slide">
+  <div class="kicker">Arquitectura final (v3)</div>
+  <h2>De Landing a Cassandra en 8 etapas</h2>
+  <div class="flow">
+    <div class="zone"><h4>Landing</h4>
+      <p>7 CSV: organizaciones, usuarios, recursos, tickets, NPS, marketing, facturación</p>
+      <p>Solo lectura</p></div>
+    <div class="arrow">→</div>
+    <div class="zone stream"><h4>Bronze</h4>
+      <p><b>Batch:</b> esquema explícito, modo PERMISSIVE</p>
+      <p><b>Stream:</b> 12 micro-lotes, watermark 1 h sobre <code>ingest_ts</code>, dedupe, checkpoint</p>
+      <p>Linaje: <code>source_file</code>, <code>ingest_ts</code>, <code>batch_id</code></p></div>
+    <div class="arrow">→</div>
+    <div class="zone"><h4>Silver</h4>
+      <p>3 dimensiones, eventos por día, facturación, tickets, usuarios (sin email), NPS, marketing</p>
+      <p>Reglas R1 a R15, join broadcast</p></div>
+    <div class="arrow">→</div>
+    <div class="zone"><h4>Gold</h4>
+      <p>7 tablas: marts de FinOps, Soporte y Producto, ranking de P2 y anomalías</p>
+      <p>Grano único y conciliación con Silver</p></div>
+    <div class="arrow">→</div>
+    <div class="zone"><h4>Cassandra</h4>
+      <p>Keyspace <code>cpa</code>, 7 tablas, una por consulta</p>
+      <p>AstraDB en Colab; Cassandra local en Docker como plan B</p></div>
+  </div>
+  <div class="band">
+    <div><b>Quarantine:</b> registro original + <code>dq_errors</code></div>
+    <div><b>Run log:</b> una fila por etapa (ok, error, skipped)</div>
+    <div><b>Config externa:</b> YAML + secretos por variables de entorno</div>
+    <div><b>Operación:</b> reset, retención, 35 pruebas</div>
+  </div>
+  <p class="note">En naranja, el único tramo en streaming. Detalle y trazabilidad consulta → tabla → mart → Silver → fuente en <code>docs/arquitectura_final.md</code>.</p>
+  <div class="foot"><span>Cloud Provider Analytics · Grupo 7</span><span>4</span></div>
+</section>
+
+<!-- 5. Tecnologías -->
+<section class="slide">
+  <div class="kicker">Tecnologías</div>
+  <h2>Cada herramienta resuelve una parte del problema</h2>
+  <table style="margin-top:16px">
+    <tr><th style="width:22%">Tecnología</th><th style="width:42%">Para qué la usamos</th><th>Qué descartamos y por qué</th></tr>
+    <tr><td><b>PySpark 3.5.3</b></td><td>Batch y streaming con la misma API; escala de una máquina a un clúster</td><td>Pandas: no escala al volumen proyectado</td></tr>
+    <tr><td><b>Structured Streaming</b></td><td>Ingesta de archivos con checkpoint, watermark y dedupe</td><td>Kafka: no hay un productor real en el alcance</td></tr>
+    <tr><td><b>Parquet + snappy</b></td><td>Columnar, comprimido, particionado por fecha</td><td>Delta o Iceberg: el overwrite por partición alcanza para la idempotencia</td></tr>
+    <tr><td><b>Cassandra / AstraDB</b></td><td>Lecturas por clave de partición, en milisegundos y sin servidor que administrar</td><td>Un motor SQL: no hace falta joins al consultar si el modelo es query-first</td></tr>
+    <tr><td><b>spark-cassandra-connector</b><br><b>cassandra-driver</b></td><td>Carga desde Spark; esquema y consultas con sentencias preparadas</td><td></td></tr>
+    <tr><td><b>Colab · Docker · pytest</b></td><td>Entorno reproducible; plan B de serving local; 35 pruebas sin red</td><td>Airflow: con 8 etapas en orden alcanza un notebook</td></tr>
+  </table>
+  <div class="foot"><span>Cloud Provider Analytics · Grupo 7</span><span>5</span></div>
+</section>
+
+<!-- 6. Proceso y calidad -->
+<section class="slide">
+  <div class="kicker">Proceso y calidad</div>
+  <h2>No se pierde ni se inventa un registro</h2>
+  <p class="lead">En cada etapa se verifica que lo que entra sea igual a lo que sale más lo que va a quarantine más los duplicados descartados.</p>
+  <div class="cols">
+    <table>
+      <tr><th>Tabla</th><th class="num">Bronze</th><th class="num">Silver</th><th class="num">Quarantine</th></tr>
+      <tr><td>Eventos de uso</td><td class="num">43.200</td><td class="num">43.200</td><td class="num">0</td></tr>
+      <tr><td>Tickets</td><td class="num">1.000</td><td class="num">1.000</td><td class="num">0</td></tr>
+      <tr><td>Usuarios (email → hash)</td><td class="num">800</td><td class="num">800</td><td class="num">0</td></tr>
+      <tr><td>Facturación</td><td class="num">240</td><td class="num">240</td><td class="num">0</td></tr>
+      <tr><td>Marketing y NPS</td><td class="num">1.592</td><td class="num">1.592</td><td class="num">0</td></tr>
+    </table>
+    <div>
+      <ul>
+        <li><b>Bloqueantes → quarantine:</b> sin clave, ilegible, organización o recurso inexistente, moneda sin tasa. Los datos reales no tienen; un lote con errores inyectados muestra un caso por regla.</li>
+        <li><b>Flags → se conserva:</b> 211 costos negativos, 2.038 unidades completadas, 172 CSAT en tickets abiertos, 160 tasas de cambio sospechosas, 13 notas de crédito.</li>
+        <li><b>Seguridad:</b> el email no pasa de Bronze; secretos fuera del repo y verificados en cada corrida.</li>
+      </ul>
+    </div>
+  </div>
+  <div class="foot"><span>Cloud Provider Analytics · Grupo 7</span><span>6</span></div>
+</section>
+
+<!-- 7. Resultados Gold -->
+<section class="slide">
+  <div class="kicker">Resultados</div>
+  <h2>7 tablas de Gold, todas conciliadas con Silver</h2>
+  <table style="margin-top:16px">
+    <tr><th>Tabla de Gold</th><th>Grano</th><th>Dominio</th><th class="num">Filas</th><th>Responde</th></tr>
+    <tr><td><code>org_daily_usage_by_service</code></td><td>organización · día · servicio</td><td>FinOps</td><td class="num">11.050</td><td>P1 · costo 147.433,98 USD = Silver</td></tr>
+    <tr><td><code>top_services_by_org_14d</code></td><td>organización · día de corte · rank</td><td>FinOps</td><td class="num">28.800</td><td>P2 · ranking precalculado</td></tr>
+    <tr><td><code>revenue_by_org_month</code></td><td>organización · mes</td><td>FinOps</td><td class="num">240</td><td>P4 · 160.155,79 USD</td></tr>
+    <tr><td><code>tickets_by_severity_date</code></td><td>severidad · día</td><td>Soporte</td><td class="num">460</td><td>P3 · calendario completo</td></tr>
+    <tr><td><code>tickets_by_org_date</code></td><td>organización · día · severidad</td><td>Soporte</td><td class="num">984</td><td>CSAT y SLA por cliente</td></tr>
+    <tr><td><code>genai_tokens_by_org_date</code></td><td>organización · día</td><td>Producto</td><td class="num">1.131</td><td>P5 · 2,56 M tokens, 29.710 USD</td></tr>
+    <tr><td><code>cost_anomaly_mart</code></td><td>organización · día · servicio</td><td>FinOps</td><td class="num">11.050</td><td>Anomalías (130 marcadas)</td></tr>
+  </table>
+  <p class="note">Todas las tasas (SLA breach, CSAT, costo por 1.000 tokens, revenue en USD) se calculan en Gold, no en el cliente.</p>
+  <div class="foot"><span>Cloud Provider Analytics · Grupo 7</span><span>7</span></div>
+</section>
+
+<!-- 8. Serving -->
+<section class="slide">
+  <div class="kicker">Consultas</div>
+  <h2>Cada consulta lee una partición; el cliente no suma, no filtra, no ordena</h2>
+  <table style="margin-top:12px">
+    <tr><th style="width:8%">#</th><th style="width:34%">Tabla y clave primaria</th><th>Consulta</th></tr>
+    <tr><td>P1</td><td><code>((org_id), usage_date, service)</code></td><td><code>WHERE org_id = ? AND usage_date &gt;= ? AND usage_date &lt;= ?</code></td></tr>
+    <tr><td>P2</td><td><code>((org_id, as_of_date), rank)</code></td><td><code>WHERE org_id = ? AND as_of_date = ? LIMIT 3</code></td></tr>
+    <tr><td>P3</td><td><code>((severity), ticket_date)</code></td><td><code>WHERE severity = 'critical' AND ticket_date &gt;= ? …</code></td></tr>
+    <tr><td>P4</td><td><code>((org_id), month)</code></td><td><code>WHERE org_id = ? AND month &gt;= ? AND month &lt;= ?</code></td></tr>
+    <tr><td>P5</td><td><code>((org_id), usage_date)</code></td><td><code>WHERE org_id = ? AND usage_date &gt;= ? …</code></td></tr>
+  </table>
+  <div class="compare">
+    <div class="card"><h3>P2 en la entrega 2</h3>
+      <p>Leía 14 días × 6 servicios = <b>84 filas</b> y el cliente sumaba y ordenaba. Con más servicios o más días, el costo crece en cada consulta.</p></div>
+    <div class="card now"><h3>P2 en la entrega final</h3>
+      <p>Spark calcula el ranking una vez por corrida; Cassandra devuelve <b>3 filas ya ordenadas</b> de una partición de 6. Mismo resultado, sin trabajo del cliente.</p></div>
+  </div>
+  <div class="foot"><span>Cloud Provider Analytics · Grupo 7</span><span>8</span></div>
+</section>
+
+<!-- 9. Analítica -->
+<section class="slide">
+  <div class="kicker">Analítica integrada</div>
+  <h2>Anomalías de costo con un z-score robusto</h2>
+  <div class="cols" style="margin-top:14px">
+    <div>
+      <ul>
+        <li>Para cada organización y servicio, cuánto se aleja el costo de un día de la <b>mediana</b>, medido en <b>MAD</b> (desvío absoluto mediano). No lo distorsionan los mismos picos que busca.</li>
+        <li>Umbral <b>3,5</b>: marca 130 de 11.050 días (1,18 %). Se publican en Cassandra solo las marcadas, con la mediana y cuántas veces la supera.</li>
+        <li>Ejemplo: <code>org_x7eedtjv</code>, compute, 9/7/2025: 311 USD frente a una mediana de 13,90 (<b>22,4 veces</b>).</li>
+        <li>Límite: sin incidentes etiquetados no se puede medir precisión ni recall; el umbral se elige con la curva de sensibilidad.</li>
+      </ul>
+    </div>
+    <div class="card">
+      <h3>Sensibilidad al umbral</h3>
+      <div class="bars">
+        <div class="barrow"><span class="l">2,5</span><div class="b" style="width:300px"></div><span>332 (3,0 %)</span></div>
+        <div class="barrow"><span class="l">3,5</span><div class="b sel" style="width:117px"></div><span><b>130 (1,18 %)</b></span></div>
+        <div class="barrow"><span class="l">5,0</span><div class="b" style="width:75px"></div><span>83 (0,75 %)</span></div>
+      </div>
+      <p style="margin-top:14px">El salto de 2,5 a 3,5 elimina 200 alertas; de 3,5 a 5 solo 47. 3,5 es el valor estándar para el z-score robusto.</p>
+    </div>
+  </div>
+  <div class="foot"><span>Cloud Provider Analytics · Grupo 7</span><span>9</span></div>
+</section>
+
+<!-- 10. Robustez -->
+<section class="slide">
+  <div class="kicker">Operación</div>
+  <h2>Se puede correr de nuevo, cortar y reanudar sin duplicar</h2>
+  <div class="cols3" style="margin-top:18px">
+    <div class="card"><div class="big">33<small>tablas idénticas después de una segunda corrida completa (filas, archivos y sumas de control)</small></div></div>
+    <div class="card"><div class="big">35<small>pruebas automáticas: reglas, marts, 9 de fallos de serving y 5 de recuperación</small></div></div>
+    <div class="card"><div class="big">2 min<small>corrida completa con la muestra; cada etapa queda en el run log</small></div></div>
+  </div>
+  <div class="cols" style="margin-top:22px">
+    <ul>
+      <li><b>Stream cortado a mitad:</b> al reanudar con el mismo checkpoint, 0 duplicados y 0 perdidos.</li>
+      <li><b>Base caída:</b> 3 intentos con espera creciente; si falla, el error queda registrado y Gold no se toca.</li>
+    </ul>
+    <ul>
+      <li><b>Retención:</b> script con dry-run por defecto; nunca borra Landing, el último snapshot ni el checkpoint.</li>
+      <li><b>Plan B:</b> el mismo serving contra un Cassandra local en Docker si AstraDB no está disponible.</li>
+    </ul>
+  </div>
+  <div class="foot"><span>Cloud Provider Analytics · Grupo 7</span><span>10</span></div>
+</section>
+
+<!-- 11. Limitaciones y próximos pasos -->
+<section class="slide">
+  <div class="kicker">Cierre</div>
+  <h2>Limitaciones y próximos pasos</h2>
+  <div class="cols" style="margin-top:18px">
+    <div class="card"><h3>Lo que hoy no resuelve</h3>
+      <ul>
+        <li>Corre en una sola máquina con una muestra de 12,6 MB: el rendimiento a escala se argumenta con planes físicos y una proyección, no se mide.</li>
+        <li>Silver y Gold se recalculan completos en cada corrida.</li>
+        <li>Las anomalías no modelan la estacionalidad semanal.</li>
+        <li>El hash del email no tiene sal secreta.</li>
+      </ul></div>
+    <div class="card"><h3>Qué haríamos después</h3>
+      <ul>
+        <li>Recalcular solo las fechas afectadas por cada carga, según el run log.</li>
+        <li>Agregar el mes a las claves de partición por organización en Cassandra.</li>
+        <li>Etiquetar incidentes reales para calibrar el umbral con precisión y recall.</li>
+        <li>Orquestador y clúster cuando el volumen lo justifique.</li>
+      </ul></div>
+  </div>
+  <p class="note" style="margin-top:24px">Repositorio: <code>github.com/jeroesquivel/bigdata-20262C-g7</code> · Quickstart en el README · Evidencias en <code>evidence/final/</code></p>
+  <div class="foot"><span>Cloud Provider Analytics · Grupo 7</span><span>11</span></div>
+</section>
+
+</body>
+</html>

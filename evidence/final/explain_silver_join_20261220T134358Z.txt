@@ -1,0 +1,86 @@
+== Physical Plan ==
+AdaptiveSparkPlan (14)
++- Project (13)
+   +- BroadcastHashJoin LeftOuter BuildRight (12)
+      :- Project (7)
+      :  +- BroadcastHashJoin LeftOuter BuildRight (6)
+      :     :- Scan parquet  (1)
+      :     +- BroadcastExchange (5)
+      :        +- Project (4)
+      :           +- Filter (3)
+      :              +- Scan parquet  (2)
+      +- BroadcastExchange (11)
+         +- Project (10)
+            +- Filter (9)
+               +- Scan parquet  (8)
+
+
+(1) Scan parquet 
+Output [18]: [event_id#33504, timestamp#33505, org_id#33506, resource_id#33507, service#33508, region#33509, metric#33510, value#33511, unit#33512, cost_usd_increment#33513, schema_version#33514, carbon_kg#33515, genai_tokens#33516L, source_file#33517, ingest_ts#33518-T3600000ms, dedupe_key#33519, ingest_date#33520, batch_id#33521]
+Batched: true
+Location: InMemoryFileIndex [file:<repo>/datalake/bronze/usage_events]
+ReadSchema: struct<event_id:string,timestamp:timestamp,org_id:string,resource_id:string,service:string,region:string,metric:string,value:string,unit:string,cost_usd_increment:double,schema_version:int,carbon_kg:double,genai_tokens:bigint,source_file:string,ingest_ts:timestamp,dedupe_key:string>
+
+(2) Scan parquet 
+Output [4]: [org_id#33375, industry#33377, hq_region#33378, plan_tier#33379]
+Batched: true
+Location: InMemoryFileIndex [file:<repo>/datalake/silver/dim_org]
+PushedFilters: [IsNotNull(org_id)]
+ReadSchema: struct<org_id:string,industry:string,hq_region:string,plan_tier:string>
+
+(3) Filter
+Input [4]: [org_id#33375, industry#33377, hq_region#33378, plan_tier#33379]
+Condition : isnotnull(org_id#33375)
+
+(4) Project
+Output [5]: [org_id#33375, industry#33377, plan_tier#33379, hq_region#33378, true AS _org_found#39349]
+Input [4]: [org_id#33375, industry#33377, hq_region#33378, plan_tier#33379]
+
+(5) BroadcastExchange
+Input [5]: [org_id#33375, industry#33377, plan_tier#33379, hq_region#33378, _org_found#39349]
+Arguments: HashedRelationBroadcastMode(List(input[0, string, true]),false), [plan_id=6182]
+
+(6) BroadcastHashJoin
+Left keys [1]: [org_id#33506]
+Right keys [1]: [org_id#33375]
+Join type: LeftOuter
+Join condition: None
+
+(7) Project
+Output [22]: [org_id#33506, event_id#33504, timestamp#33505, resource_id#33507, service#33508, region#33509, metric#33510, value#33511, unit#33512, cost_usd_increment#33513, schema_version#33514, carbon_kg#33515, genai_tokens#33516L, source_file#33517, ingest_ts#33518-T3600000ms, dedupe_key#33519, ingest_date#33520, batch_id#33521, industry#33377, plan_tier#33379, hq_region#33378, _org_found#39349]
+Input [23]: [event_id#33504, timestamp#33505, org_id#33506, resource_id#33507, service#33508, region#33509, metric#33510, value#33511, unit#33512, cost_usd_increment#33513, schema_version#33514, carbon_kg#33515, genai_tokens#33516L, source_file#33517, ingest_ts#33518-T3600000ms, dedupe_key#33519, ingest_date#33520, batch_id#33521, org_id#33375, industry#33377, plan_tier#33379, hq_region#33378, _org_found#39349]
+
+(8) Scan parquet 
+Output [3]: [resource_id#33403, created_at#33407, state#33408]
+Batched: true
+Location: InMemoryFileIndex [file:<repo>/datalake/silver/dim_resource]
+PushedFilters: [IsNotNull(resource_id)]
+ReadSchema: struct<resource_id:string,created_at:date,state:string>
+
+(9) Filter
+Input [3]: [resource_id#33403, created_at#33407, state#33408]
+Condition : isnotnull(resource_id#33403)
+
+(10) Project
+Output [4]: [resource_id#33403, created_at#33407 AS resource_created_at#39355, state#33408 AS resource_state#39356, true AS _resource_found#39357]
+Input [3]: [resource_id#33403, created_at#33407, state#33408]
+
+(11) BroadcastExchange
+Input [4]: [resource_id#33403, resource_created_at#39355, resource_state#39356, _resource_found#39357]
+Arguments: HashedRelationBroadcastMode(List(input[0, string, true]),false), [plan_id=6186]
+
+(12) BroadcastHashJoin
+Left keys [1]: [resource_id#33507]
+Right keys [1]: [resource_id#33403]
+Join type: LeftOuter
+Join condition: None
+
+(13) Project
+Output [25]: [resource_id#33507, org_id#33506, event_id#33504, timestamp#33505, service#33508, region#33509, metric#33510, value#33511, unit#33512, cost_usd_increment#33513, schema_version#33514, carbon_kg#33515, genai_tokens#33516L, source_file#33517, ingest_ts#33518-T3600000ms, dedupe_key#33519, ingest_date#33520, batch_id#33521, industry#33377, plan_tier#33379, hq_region#33378, _org_found#39349, resource_created_at#39355, resource_state#39356, _resource_found#39357]
+Input [26]: [org_id#33506, event_id#33504, timestamp#33505, resource_id#33507, service#33508, region#33509, metric#33510, value#33511, unit#33512, cost_usd_increment#33513, schema_version#33514, carbon_kg#33515, genai_tokens#33516L, source_file#33517, ingest_ts#33518-T3600000ms, dedupe_key#33519, ingest_date#33520, batch_id#33521, industry#33377, plan_tier#33379, hq_region#33378, _org_found#39349, resource_id#33403, resource_created_at#39355, resource_state#39356, _resource_found#39357]
+
+(14) AdaptiveSparkPlan
+Output [25]: [resource_id#33507, org_id#33506, event_id#33504, timestamp#33505, service#33508, region#33509, metric#33510, value#33511, unit#33512, cost_usd_increment#33513, schema_version#33514, carbon_kg#33515, genai_tokens#33516L, source_file#33517, ingest_ts#33518-T3600000ms, dedupe_key#33519, ingest_date#33520, batch_id#33521, industry#33377, plan_tier#33379, hq_region#33378, _org_found#39349, resource_created_at#39355, resource_state#39356, _resource_found#39357]
+Arguments: isFinalPlan=false
+
+

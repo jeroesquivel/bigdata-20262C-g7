@@ -1,0 +1,42 @@
+== Physical Plan ==
+AdaptiveSparkPlan (6)
++- HashAggregate (5)
+   +- Exchange (4)
+      +- HashAggregate (3)
+         +- Project (2)
+            +- Scan parquet  (1)
+
+
+(1) Scan parquet 
+Output [9]: [org_id#85173, service#85175, metric#85177, value_num#85179, cost_usd_increment#85181, carbon_kg#85183, genai_tokens#85184L, is_negative_cost#85190, event_date#85198]
+Batched: true
+Location: InMemoryFileIndex [file:<repo>/datalake/silver/usage_events]
+ReadSchema: struct<org_id:string,service:string,metric:string,value_num:double,cost_usd_increment:double,carbon_kg:double,genai_tokens:bigint,is_negative_cost:boolean>
+
+(2) Project
+Output [9]: [org_id#85173, service#85175, metric#85177, value_num#85179, cost_usd_increment#85181, carbon_kg#85183, genai_tokens#85184L, is_negative_cost#85190, event_date#85198 AS usage_date#85227]
+Input [9]: [org_id#85173, service#85175, metric#85177, value_num#85179, cost_usd_increment#85181, carbon_kg#85183, genai_tokens#85184L, is_negative_cost#85190, event_date#85198]
+
+(3) HashAggregate
+Input [9]: [org_id#85173, service#85175, metric#85177, value_num#85179, cost_usd_increment#85181, carbon_kg#85183, genai_tokens#85184L, is_negative_cost#85190, usage_date#85227]
+Keys [3]: [org_id#85173, usage_date#85227, service#85175]
+Functions [9]: [partial_sum(CASE WHEN NOT is_negative_cost#85190 THEN cost_usd_increment#85181 ELSE 0.0 END), partial_sum(CASE WHEN is_negative_cost#85190 THEN cost_usd_increment#85181 ELSE 0.0 END), partial_sum(cast(is_negative_cost#85190 as int)), partial_sum(CASE WHEN (metric#85177 = requests) THEN value_num#85179 END), partial_sum(CASE WHEN (metric#85177 = cpu_hours) THEN value_num#85179 END), partial_sum(CASE WHEN (metric#85177 = storage_gb_hours) THEN value_num#85179 END), partial_sum(genai_tokens#85184L), partial_sum(carbon_kg#85183), partial_count(1)]
+Aggregate Attributes [9]: [sum#85329, sum#85330, sum#85331L, sum#85332, sum#85333, sum#85334, sum#85335L, sum#85336, count#85337L]
+Results [12]: [org_id#85173, usage_date#85227, service#85175, sum#85338, sum#85339, sum#85340L, sum#85341, sum#85342, sum#85343, sum#85344L, sum#85345, count#85346L]
+
+(4) Exchange
+Input [12]: [org_id#85173, usage_date#85227, service#85175, sum#85338, sum#85339, sum#85340L, sum#85341, sum#85342, sum#85343, sum#85344L, sum#85345, count#85346L]
+Arguments: hashpartitioning(org_id#85173, usage_date#85227, service#85175, 8), ENSURE_REQUIREMENTS, [plan_id=16660]
+
+(5) HashAggregate
+Input [12]: [org_id#85173, usage_date#85227, service#85175, sum#85338, sum#85339, sum#85340L, sum#85341, sum#85342, sum#85343, sum#85344L, sum#85345, count#85346L]
+Keys [3]: [org_id#85173, usage_date#85227, service#85175]
+Functions [9]: [sum(CASE WHEN NOT is_negative_cost#85190 THEN cost_usd_increment#85181 ELSE 0.0 END), sum(CASE WHEN is_negative_cost#85190 THEN cost_usd_increment#85181 ELSE 0.0 END), sum(cast(is_negative_cost#85190 as int)), sum(CASE WHEN (metric#85177 = requests) THEN value_num#85179 END), sum(CASE WHEN (metric#85177 = cpu_hours) THEN value_num#85179 END), sum(CASE WHEN (metric#85177 = storage_gb_hours) THEN value_num#85179 END), sum(genai_tokens#85184L), sum(carbon_kg#85183), count(1)]
+Aggregate Attributes [9]: [sum(CASE WHEN NOT is_negative_cost#85190 THEN cost_usd_increment#85181 ELSE 0.0 END)#85287, sum(CASE WHEN is_negative_cost#85190 THEN cost_usd_increment#85181 ELSE 0.0 END)#85289, sum(cast(is_negative_cost#85190 as int))#85291L, sum(CASE WHEN (metric#85177 = requests) THEN value_num#85179 END)#85293, sum(CASE WHEN (metric#85177 = cpu_hours) THEN value_num#85179 END)#85295, sum(CASE WHEN (metric#85177 = storage_gb_hours) THEN value_num#85179 END)#85297, sum(genai_tokens#85184L)#85299L, sum(carbon_kg#85183)#85301, count(1)#85303L]
+Results [12]: [org_id#85173, usage_date#85227, service#85175, round(sum(CASE WHEN NOT is_negative_cost#85190 THEN cost_usd_increment#85181 ELSE 0.0 END)#85287, 6) AS daily_cost_usd#85288, round(sum(CASE WHEN is_negative_cost#85190 THEN cost_usd_increment#85181 ELSE 0.0 END)#85289, 6) AS negative_cost_usd#85290, sum(cast(is_negative_cost#85190 as int))#85291L AS negative_cost_events#85292L, coalesce(sum(CASE WHEN (metric#85177 = requests) THEN value_num#85179 END)#85293, 0.0) AS requests#85294, coalesce(sum(CASE WHEN (metric#85177 = cpu_hours) THEN value_num#85179 END)#85295, 0.0) AS cpu_hours#85296, coalesce(sum(CASE WHEN (metric#85177 = storage_gb_hours) THEN value_num#85179 END)#85297, 0.0) AS storage_gb_hours#85298, sum(genai_tokens#85184L)#85299L AS genai_tokens#85300L, round(sum(carbon_kg#85183)#85301, 6) AS carbon_kg#85302, count(1)#85303L AS event_count#85304L]
+
+(6) AdaptiveSparkPlan
+Output [12]: [org_id#85173, usage_date#85227, service#85175, daily_cost_usd#85288, negative_cost_usd#85290, negative_cost_events#85292L, requests#85294, cpu_hours#85296, storage_gb_hours#85298, genai_tokens#85300L, carbon_kg#85302, event_count#85304L]
+Arguments: isFinalPlan=false
+
+

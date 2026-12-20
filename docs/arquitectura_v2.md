@@ -5,6 +5,7 @@
 | **Versión** | v2.0 (13/11/2026) |
 | **Reemplaza a** | Diagrama v1.0 del [documento de diseño](diseno_entrega1.md#41-diagrama-v10-04102026) (04/10/2026) |
 | **Alcance** | Solo lo que está implementado y corre en el notebook [`01_pipeline_entrega2.ipynb`](../notebooks/01_pipeline_entrega2.ipynb) |
+| **Reemplazada por** | [Arquitectura final (v3)](arquitectura_final.md), 20/12/2026 |
 
 El patrón sigue siendo híbrido (D1): Structured Streaming solo ingesta los eventos en Bronze; los maestros entran en batch, y Silver y Gold se recalculan en batch sobre Bronze. A AstraDB llega solo el mart FinOps de Gold.
 

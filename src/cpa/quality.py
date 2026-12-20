@@ -77,9 +77,11 @@ def r13_before_resource_created(df):
                          F.coalesce(F.to_date("timestamp") < F.col("resource_created_at"), F.lit(False)))
 
 
-def with_dq_errors(df):
-    """Arma dq_errors con los códigos de las reglas bloqueantes que fallaron (vacío si ninguna)."""
-    codes = [F.when(F.col(c), F.lit(code)) for c, code in BLOCKING.items()]
+def with_dq_errors(df, blocking=None):
+    """Arma dq_errors con los códigos de las reglas bloqueantes que fallaron (vacío si ninguna).
+    `blocking` es el mapa columna -> código; por defecto, el de los eventos. Silver batch pasa el suyo, y cada tabla
+    usa solo las reglas que se le aplicaron (los tickets no tienen las de moneda)."""
+    codes = [F.when(F.col(c), F.lit(code)) for c, code in (blocking or BLOCKING).items() if c in df.columns]
     return df.withColumn("dq_errors", F.array_compact(F.array(*codes)))
 
 

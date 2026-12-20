@@ -1,0 +1,7 @@
+invoice_id,org_id,month,subtotal,credits,taxes,currency,exchange_rate_to_usd
+inv_fx_usd,org_fx1,2025-07-01,100.0,,21.0,USD,0.98
+inv_fx_eur,org_fx2,2025-07-01,200.0,10.0,42.0,EUR,1.1
+inv_fx_cn,org_fx1,2025-08-01,-50.0,60.0,10.5,ARS,0.0015
+inv_fx_brl,org_fx2,2025-08-01,100.0,,21.0,BRL,0.2
+inv_fx_orphan,org_missing,2025-08-01,100.0,,21.0,USD,1.0
+inv_fx_norate,org_fx2,2025-06-01,100.0,,21.0,EUR,

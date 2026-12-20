@@ -1,4 +1,4 @@
-# Plan de correcciones (entrega 2)
+# Plan de correcciones (entregas 2 y final)
 
 ## Devolución de la entrega 1
 
@@ -26,3 +26,29 @@ Como no hubo correcciones pedidas, la tabla siguiente reúne las correcciones pr
 | C9 | El diagrama v1 mostraba componentes que no se implementan en esta entrega | Media | Jerónimo Esquivel | 13/11/2026 | Hecho. Diagrama v2 con lo que corre en [`arquitectura_v2.md`](arquitectura_v2.md); el v1 queda en el diseño como referencia |
 
 Las preguntas abiertas A1 a A7 siguen sin respuesta del profesor. En esta entrega se aplicó lo que proponíamos en cada una (por ejemplo, A2: los costos negativos van aparte en el mart; A4: el top-N de P2 se calcula en el cliente).
+
+## Devolución de la entrega 2
+
+| Aspecto | Devolución |
+|---|---|
+| Nota | 9,39/10 |
+| Lo destacado | Ingesta completa (10): las 7 fuentes batch y los 43.200 eventos procesados. El watermark sobre `ingest_ts` "acota la memoria del dedupe sin destruir eventos históricos": el equipo separó lo atrasado para el negocio de lo atrasado para el estado del dedupe. Arquitectura consistente con lo implementado; Silver conserva los eventos y Gold concilia 11.050 claves |
+| Serving / persistencia (8,5) | El top-N de P2 se obtiene leyendo 14 días de una partición y acumulando y ordenando en el cliente. Para una consulta conocida y repetitiva prefiere un ranking precalculado en Spark y una tabla orientada a `org_id` + `as_of_date` + `rank` |
+| Procesamiento Spark (9,5) | Algunas decisiones de serving y Gold trasladan trabajo al consumidor que podría resolverse en el modelado previo |
+| Pruebas y reproducibilidad (9,0) | Espera más cobertura de fallos en serving y de escenarios de recuperación |
+| Defensa (9,5) | Preguntaría por la diferencia entre el watermark de ingesta y el de event time, y por el costo de hacer el top-N en el cliente |
+| Mejora principal para la final | "Si una consulta está definida de antemano, el modelo de serving tiene que resolverla por diseño y no delegar una parte relevante de la agregación y el orden al cliente" |
+
+## Correcciones para la entrega final
+
+Todas con prioridad alta salvo C14 (media). Responsable: el equipo. Fecha: 20/12/2026.
+
+| # | Qué se corrige | Prioridad | Estado y evidencia |
+|---|---|---|---|
+| C10 | P2 deja de sumar y ordenar en el cliente. Spark calcula `gold/top_services_by_org_14d` (cada organización, cada día de corte y los 6 servicios con su rank) y Cassandra lo sirve desde `top_services_by_org_14d` con `PRIMARY KEY ((org_id, as_of_date), rank)`; la consulta es `WHERE org_id = ? AND as_of_date = ? LIMIT N`. Reemplaza la respuesta a A4 y la parte de D25 sobre P2 | Alta | Hecho. D31; [`gold.py`](../src/cpa/gold.py) (`build_top_services_by_org_14d`), [`cql/`](../cql/); `test_gold.py` (ranking, desempate, servicios sin uso); notebook 02, sección 7 (mismo ranking que antes, 84 filas leídas contra 6) |
+| C11 | Revisión query-first del resto: ninguna consulta suma, filtra ni ordena en el cliente. `sla_breach_rate`, `csat_avg`, `revenue_usd` y `cost_per_1k_tokens` se calculan en Gold; P3 tiene el calendario completo; las anomalías se sirven desde una tabla que solo tiene las marcadas | Alta | Hecho. D26, D27; tabla "qué hace Cassandra, qué hace el cliente" en [`arquitectura_final.md`](arquitectura_final.md); `test_serving.py` verifica que ninguna consulta use `ALLOW FILTERING` ni agregue |
+| C12 | Fallos en serving: la conexión se reintenta (3 intentos, espera creciente) y cada intento queda en el run log; sin destino, la etapa queda como `skipped`; si la base no responde, el error queda registrado y Gold intacto; una carga cortada y repetida no duplica | Alta | Hecho. D32; [`tests/test_serving.py`](../tests/test_serving.py) (9 pruebas con una sesión falsa, sin red); notebook 02, sección 7 (recarga interrumpida) |
+| C13 | Escenarios de recuperación: stream cortado a mitad de un micro-lote y reanudado con el mismo checkpoint, archivo nuevo después de terminar, micro-lote reintentado, reinicio del lago y reproceso, retención | Alta | Hecho. [`tests/test_recovery.py`](../tests/test_recovery.py) (5 pruebas) |
+| C14 | D5 ampliada con la diferencia entre el watermark de ingesta y el de event time, y qué se resigna con cada uno; D31 con el costo del top-N en el cliente frente a precalcularlo | Media | Hecho. [`DECISIONS.md`](../DECISIONS.md), D5 y D31 |
+
+Además del feedback, en la final se agregó un Cassandra local en Docker como plan B de la demo (consigna 8.4, D32) y se corrigieron dos definiciones al validar los conteos contra el perfil del diseño: R12 exige créditos positivos (D28) y R14 se evalúa antes que R10 (D33).

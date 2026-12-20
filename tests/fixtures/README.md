@@ -1,6 +1,6 @@
 # Lote de prueba con errores inyectados (D23)
 
-Los datos reales de Landing no tienen `event_id` nulos ni duplicados, líneas ilegibles ni claves huérfanas, así que la quarantine queda vacía. Este lote, que **no** está en `datalake/landing/`, tiene un caso por regla para mostrar que el pipeline las aplica. Lo usan la sección 4.2 del notebook `01_pipeline_entrega2.ipynb` y las pruebas de `tests/`.
+Los datos reales de Landing no tienen `event_id` nulos ni duplicados, líneas ilegibles ni claves huérfanas, así que la quarantine queda vacía. Este lote, que **no** está en `datalake/landing/`, tiene un caso por regla para mostrar que el pipeline las aplica. Lo usan la sección 4.1 de los notebooks `01_pipeline_entrega2.ipynb` y `02_pipeline_final.ipynb` y las pruebas de `tests/`.
 
 Se procesa con `config_fixture.yaml`, que es igual a la configuración del proyecto salvo dos rutas: Landing es `tests/fixtures/landing/` y el lago es `datalake_fixture/` (no versionado). Para borrarlo: `python scripts/reset_lake.py --config tests/fixtures/config_fixture.yaml --si`.
 
@@ -12,6 +12,28 @@ Se procesa con `config_fixture.yaml`, que es igual a la configuración del proye
 | `customers_orgs.csv` | `org_fx3` | `signup_date` no es una fecha | Quarantine de Bronze con `parse_error` |
 | `resources.csv` | `res_fx1` | Recurso válido, creado el 2025-01-15 | Bronze |
 | `resources.csv` | `res_fx2` | Recurso creado el 2025-09-01, después de su evento | Bronze (su evento lleva el flag R13) |
+| `customers_orgs.csv` | `org_fx4` | Plan `free` con `is_enterprise = True` y NPS 150 | `dim_org` con `is_enterprise = False`, `enterprise_flag_mismatch` (R15) y NPS nulo con `nps_out_of_range` (R10) |
+
+## Facturación, tickets y usuarios (Silver batch, entrega final)
+
+| Archivo | Fila | Qué prueba | Resultado esperado |
+|---|---|---|---|
+| `billing_monthly.csv` | `inv_fx_usd` | USD con tasa 0,98 y `credits` vacío | Silver con `fx_rate_applied = 1`, `fx_suspect` (R9), `credits = 0` y `credits_imputed`; revenue 121 USD |
+| | `inv_fx_eur` | Factura EUR válida | Silver; revenue (200 − 10 + 42) × 1,1 |
+| | `inv_fx_cn` | Subtotal −50 en ARS con créditos 60 | Silver con `is_credit_note` (R11), impuesto −10,5 y `credits_exceed_subtotal` (R12) |
+| | `inv_fx_brl` | Moneda BRL | Quarantine, `R8_unknown_currency` |
+| | `inv_fx_norate` | EUR sin tasa de cambio | Quarantine, `R8_invalid_exchange_rate` |
+| | `inv_fx_orphan` | Organización inexistente | Quarantine, `R4_orphan_org_id` |
+| `support_tickets.csv` | `tk_fx_ok`, `tk_fx_breach` | Críticos cerrados (uno con severidad `Critical`, que se normaliza) | Silver |
+| | `tk_fx_open_csat` | Abierto con CSAT | Silver con `csat_on_open_ticket` (R14) |
+| | `tk_fx_csat7` | CSAT 7 | Silver con CSAT nulo y `csat_out_of_range` (R10) |
+| | `tk_fx_before` | Creado antes del alta de `org_fx2` | Silver con `is_before_org_signup` (R13) |
+| | `tk_fx_orphan` | Organización inexistente | Quarantine, `R4_orphan_org_id` |
+| `users.csv` | `u_fx1` | Email con mayúsculas y espacios | `dim_user` con `email_hash` del email normalizado y sin la columna `email` |
+| | `u_fx2` | Último login anterior al alta | `is_login_before_created` (R13) |
+| | `u_fx3` | Organización inexistente | Quarantine (sin el email), `R4_orphan_org_id` |
+
+Totales de Silver batch: facturación 6 = 3 en Silver + 3 en quarantine; tickets 6 = 5 + 1; usuarios 3 = 2 + 1.
 
 ## Eventos
 

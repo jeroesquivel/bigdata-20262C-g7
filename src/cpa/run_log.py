@@ -58,6 +58,18 @@ class RunLog:
             with open(self.path, "a", encoding="utf-8") as fh:
                 fh.write(json.dumps(row, ensure_ascii=False, default=str) + "\n")
 
+    def skip(self, name, reason):
+        """Registra una etapa que no se ejecutó (por ejemplo, serving sin credenciales), con el motivo.
+        Así el run log muestra que se salteó a propósito y no que falta."""
+        row = {"run_id": self.run_id, "stage": name,
+               "started_utc": datetime.now(timezone.utc).isoformat(timespec="seconds"),
+               "rows_read": None, "rows_written": None, "rows_rejected": None, "rows_duplicated": None,
+               "status": "skipped", "reason": reason, "duration_s": 0.0, "config": self.config_source}
+        self.rows.append(row)
+        with open(self.path, "a", encoding="utf-8") as fh:
+            fh.write(json.dumps(row, ensure_ascii=False, default=str) + "\n")
+        return row
+
     def summary(self):
         """Filas de esta corrida, para mostrarlas en el notebook."""
         cols = ("stage", "status", "rows_read", "rows_written", "rows_rejected", "rows_duplicated", "duration_s")
