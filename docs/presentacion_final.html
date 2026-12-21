@@ -246,8 +246,9 @@
     <div>
       <ul>
         <li>Para cada organización y servicio, cuánto se aleja el costo de un día de la <b>mediana</b>, medido en <b>MAD</b> (desvío absoluto mediano). No lo distorsionan los mismos picos que busca.</li>
-        <li>Umbral <b>3,5</b>: marca 130 de 11.050 días (1,18 %). Se publican en Cassandra solo las marcadas, con la mediana y cuántas veces la supera.</li>
-        <li>Ejemplo: <code>org_x7eedtjv</code>, compute, 9/7/2025: 311 USD frente a una mediana de 13,90 (<b>22,4 veces</b>).</li>
+        <li>Un día anómalo no se borra: <b>se marca</b>. Su costo sigue contando en los marts.</li>
+        <li>FinOps lo ve en Cassandra: una tabla con solo los días marcados, <b>130 de 11.050</b> (1,18 %), cada uno con su costo normal al lado.</li>
+        <li>Ejemplo: el 9/7/2025, compute de una organización costó <b>311 USD</b>. Lo normal para ese servicio es 13,90 USD.</li>
         <li>Límite: sin incidentes etiquetados no se puede medir precisión ni recall. El umbral se elige con la curva de sensibilidad.</li>
       </ul>
     </div>
