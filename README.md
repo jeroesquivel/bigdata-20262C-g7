@@ -7,7 +7,7 @@ Estado actual: **entrega final** (v3.0, 21/12/2026). El pipeline cubre las 8 fue
 | Para la evaluación | Dónde |
 |---|---|
 | Presentación ejecutiva | [docs/presentacion_final.pdf](docs/presentacion_final.pdf) |
-| Video explicativo | _(link al video, a completar por el equipo)_ |
+| Video explicativo | https://youtu.be/1wyFVEYR5FQ |
 | Arquitectura final | [docs/arquitectura_final.md](docs/arquitectura_final.md) |
 | Evidencias de la corrida | [evidence/final/](evidence/final/README.md) |
 
